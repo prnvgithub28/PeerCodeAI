@@ -35,10 +35,10 @@ export default function RootPage() {
           </div>
           <div className="flex items-center gap-4">
             <SignedOut>
-              <SignInButton mode="modal">
+              <SignInButton>
                 <Button variant="ghost">Sign In</Button>
               </SignInButton>
-              <SignUpButton mode="modal">
+              <SignUpButton>
                 <Button>Get Started</Button>
               </SignUpButton>
             </SignedOut>
@@ -67,7 +67,7 @@ export default function RootPage() {
               Features real-time Monaco editor syncing, live execution environments, and built-in A/V communication.
             </p>
             <div className="pt-6 flex flex-col sm:flex-row items-center justify-center gap-4">
-              <SignUpButton mode="modal">
+              <SignUpButton>
                 <Button size="lg" className="w-full sm:w-auto text-base h-12 px-8">
                   Start Practicing Now
                 </Button>
