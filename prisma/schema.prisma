@@ -2,20 +2,144 @@
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 generator client {
-    provider = "prisma-client-js"
-    output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
-    provider = "postgresql"
-    url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL") // Essential for Neon serverless connection pooling
 }
 
-model Post {
-    id        Int      @id @default(autoincrement())
-    name      String
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+model User {
+  id        String   @id @default(cuid())
+  clerkId   String   @unique // Links to Clerk Authentication
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-    @@index([name])
+  // Relations
+  rooms       RoomParticipant[]
+  submissions Submission[]
+  messages    Message[]
+}
+
+model Problem {
+  id            String     @id @default(cuid())
+  title         String
+  description   String     @db.Text // Markdown content
+  difficulty    Difficulty
+  tags          String[] // e.g., ["Binary Search on Answer", "Sliding Window", "Permutations"]
+  timeLimitMs   Int        @default(1000) // Crucial for catching TLE in languages like C++ or JS
+  memoryLimitKb Int        @default(256000)
+
+  // Relations
+  rooms     Room[]
+  testcases TestCase[]
+}
+
+model TestCase {
+  id             String  @id @default(cuid())
+  problemId      String
+  input          String  @db.Text
+  expectedOutput String  @db.Text
+  isSecret       Boolean @default(true) // Hidden testsets vs public examples
+  orderIndex     Int // To track if it fails on testset 1 vs testset 7
+
+  // Relations
+  problem Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+}
+
+model Room {
+  id        String     @id @default(cuid())
+  problemId String
+  status    RoomStatus @default(ACTIVE)
+  createdAt DateTime   @default(now())
+  endedAt   DateTime?
+
+  // Relations
+  problem      Problem           @relation(fields: [problemId], references: [id])
+  participants RoomParticipant[]
+  messages     Message[]
+  submissions  Submission[]
+}
+
+model RoomParticipant {
+  id     String @id @default(cuid())
+  userId String
+  roomId String
+  role   Role   @default(CANDIDATE) // Interviewer or Candidate
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roomId])
+}
+
+model Submission {
+  id            String           @id @default(cuid())
+  userId        String
+  roomId        String
+  language      String // "cpp", "javascript", etc.
+  code          String           @db.Text
+  status        SubmissionStatus // ACCEPTED, WRONG_ANSWER, TLE, etc.
+  executionTime Float? // Time taken in ms
+  memoryUsed    Float? // Memory used in KB
+  failedTestset Int? // Records which specific testset index failed
+  createdAt     DateTime         @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+}
+
+model Message {
+  id        String      @id @default(cuid())
+  roomId    String
+  userId    String? // Null if the message is from the AI Mentor
+  content   String      @db.Text
+  role      MessageRole // SYSTEM, USER, AI_MENTOR
+  createdAt DateTime    @default(now())
+
+  // Relations
+  room Room  @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+// --- ENUMS ---
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum RoomStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum Role {
+  INTERVIEWER
+  CANDIDATE
+  OBSERVER
+}
+
+enum SubmissionStatus {
+  PENDING
+  ACCEPTED
+  WRONG_ANSWER
+  TIME_LIMIT_EXCEEDED
+  MEMORY_LIMIT_EXCEEDED
+  RUNTIME_ERROR
+  COMPILATION_ERROR
+}
+
+enum MessageRole {
+  SYSTEM
+  USER
+  AI_MENTOR
 }
