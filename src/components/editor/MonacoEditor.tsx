@@ -5,6 +5,9 @@ import Editor, { useMonaco, type Monaco } from "@monaco-editor/react"
 import * as Y from "yjs"
 import { WebrtcProvider } from "y-webrtc"
 import { MonacoBinding } from "y-monaco"
+import { api } from "~/trpc/react"
+import { Loader2, Play, TerminalSquare, X } from "lucide-react"
+import { Button } from "~/components/ui/button"
 
 interface MonacoEditorProps {
   roomId: string;
@@ -20,6 +23,31 @@ export function MonacoEditor({ roomId, defaultLanguage = "javascript" }: MonacoE
 
   const [isSynced, setIsSynced] = useState(false)
   const [clientsCount, setClientsCount] = useState(1)
+  const [output, setOutput] = useState<string | null>(null)
+  const [isPanelOpen, setIsPanelOpen] = useState(false)
+
+  const { mutate: executeCode, isPending } = api.execution.executeCode.useMutation({
+    onSuccess: (data) => {
+      let finalOutput = data.stdout || "";
+      if (data.compile_output) finalOutput += `\nCompiler Output:\n${data.compile_output}`;
+      if (data.stderr) finalOutput += `\nStandard Error:\n${data.stderr}`;
+      
+      setOutput(finalOutput.trim() || "Executed successfully with no output.");
+      setIsPanelOpen(true);
+    },
+    onError: (error) => {
+      setOutput(`Error: ${error.message}`);
+      setIsPanelOpen(true);
+    }
+  })
+
+  const handleRunCode = () => {
+    if (!editorRef.current) return;
+    const code = editorRef.current.getValue();
+    setOutput("Executing...")
+    setIsPanelOpen(true)
+    executeCode({ code, language })
+  }
 
   useEffect(() => {
     return () => {
@@ -90,7 +118,17 @@ export function MonacoEditor({ roomId, defaultLanguage = "javascript" }: MonacoE
           </select>
         </div>
         <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground">
-          <div className="flex items-center gap-1.5">
+          <Button 
+             variant="default" 
+             size="sm" 
+             className="h-7 px-3 text-xs bg-green-600 hover:bg-green-700 text-white" 
+             onClick={handleRunCode}
+             disabled={isPending}
+          >
+            {isPending ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Play className="h-3.5 w-3.5 mr-1" />}
+            Run Code
+          </Button>
+          <div className="flex items-center gap-1.5 border-l border-border pl-4">
             <div className={`h-2 w-2 rounded-full ${isSynced ? 'bg-green-500' : 'bg-yellow-500 animate-pulse'}`} />
             {isSynced ? 'Synced' : 'Syncing...'}
           </div>
@@ -105,7 +143,7 @@ export function MonacoEditor({ roomId, defaultLanguage = "javascript" }: MonacoE
           </div>
         </div>
       </div>
-      <div className="flex-1">
+      <div className="flex-1 min-h-0">
         <Editor
           height="100%"
           language={language}
@@ -126,6 +164,24 @@ export function MonacoEditor({ roomId, defaultLanguage = "javascript" }: MonacoE
           }
         />
       </div>
+
+      {/* Output Panel */}
+      {isPanelOpen && (
+        <div className="h-1/3 min-h-[150px] border-t border-border bg-black/40 flex flex-col">
+          <div className="flex items-center justify-between px-4 py-1.5 bg-secondary/20 border-b border-border text-xs text-muted-foreground">
+             <div className="flex items-center gap-2 font-semibold">
+               <TerminalSquare className="h-3.5 w-3.5" />
+               Execution Output
+             </div>
+             <button onClick={() => setIsPanelOpen(false)} className="hover:text-foreground">
+               <X className="h-3.5 w-3.5" />
+             </button>
+          </div>
+          <div className="flex-1 p-4 overflow-y-auto font-mono text-sm whitespace-pre-wrap text-foreground">
+            {output}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

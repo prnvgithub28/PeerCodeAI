@@ -1,4 +1,5 @@
 import { postRouter } from "~/server/api/routers/post";
+import { executionRouter } from "~/server/api/routers/execution";
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 
 /**
@@ -8,6 +9,7 @@ import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
  */
 export const appRouter = createTRPCRouter({
   post: postRouter,
+  execution: executionRouter,
 });
 
 // export type definition of API

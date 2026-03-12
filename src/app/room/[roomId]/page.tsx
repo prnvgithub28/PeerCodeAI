@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server"
 import { redirect } from "next/navigation"
-import { MonacoEditor } from "~/components/editor/MonacoEditor"
+import { RoomEditor } from "~/components/editor/RoomEditor"
 import { ScrollArea } from "~/components/ui/scroll-area"
 import { Separator } from "~/components/ui/separator"
 
@@ -72,7 +72,7 @@ Explanation: Because nums[0] + nums[1] == 9, we return [0, 1].
 
         {/* Center Panel: Monaco Editor */}
         <div className="flex-1 p-4 bg-background">
-          <MonacoEditor roomId={roomId} defaultLanguage="javascript" />
+          <RoomEditor roomId={roomId} defaultLanguage="javascript" />
         </div>
 
         {/* Right Panel: Video & AI Chat (Placeholder) */}
