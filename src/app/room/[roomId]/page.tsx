@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { RoomEditor } from "~/components/editor/RoomEditor"
 import { ScrollArea } from "~/components/ui/scroll-area"
 import { Separator } from "~/components/ui/separator"
+import { LiveKitWrapper } from "~/components/video/LiveKitWrapper"
 
 export default async function RoomPage({
   params,
@@ -77,10 +78,13 @@ Explanation: Because nums[0] + nums[1] == 9, we return [0, 1].
 
         {/* Right Panel: Video & AI Chat (Placeholder) */}
         <div className="w-[350px] border-l flex flex-col bg-card">
-           <div className="h-1/3 border-b p-4 flex flex-col">
-              <h3 className="text-sm font-bold mb-4 text-muted-foreground">Video Comms (LiveKit)</h3>
-              <div className="flex-1 rounded-lg border border-dashed border-border/60 bg-muted/20 flex items-center justify-center">
-                 <span className="text-xs text-muted-foreground">A/V Bubbles Will Appear Here</span>
+           <div className="h-1/2 border-b p-4 flex flex-col">
+              <h3 className="text-sm font-bold mb-4 text-muted-foreground flex items-center justify-between">
+                <span>Live Video Comms</span>
+                <span className="flex h-2 w-2 rounded-full bg-green-500 animate-pulse"></span>
+              </h3>
+              <div className="flex-1 rounded-lg overflow-hidden relative bg-black">
+                 <LiveKitWrapper roomId={roomId} />
               </div>
            </div>
            <div className="flex-1 p-4 flex flex-col">

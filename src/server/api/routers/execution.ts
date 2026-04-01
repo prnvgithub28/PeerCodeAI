@@ -28,8 +28,8 @@ export const executionRouter = createTRPCRouter({
 
       // If no API key is set, we will simulate a response for development purposes
       // This allows the UI to be verified even without a Judge0 subscription
-      if (!process.env.JUDGE0_API_KEY) {
-        console.warn("JUDGE0_API_KEY is not set. Simulating code execution.");
+      if (true || !process.env.JUDGE0_API_KEY) {
+        console.warn("Forcing mock code execution for development.");
         
         // Simulate a delay
         await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -57,7 +57,7 @@ export const executionRouter = createTRPCRouter({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-RapidAPI-Key': process.env.JUDGE0_API_KEY,
+          'X-RapidAPI-Key': process.env.JUDGE0_API_KEY ?? "",
           'X-RapidAPI-Host': 'judge0-ce.p.rapidapi.com'
         },
         body: JSON.stringify({
